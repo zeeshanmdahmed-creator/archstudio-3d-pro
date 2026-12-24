@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArchStudio 3D Pro — 2D Plan · 3D · BOQ</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Three.js v0.160.0 + Addons Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+
+  <!-- ==================== TOP STUDIO TOOLBAR ==================== -->
+  <header class="bg-slate-900 border-b border-slate-800 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- Brand -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-amber-500 flex items-center justify-center shadow-lg shadow-indigo-950/60">
+        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 7l9-4 9 4-9 4-9-4zM3 12l9 4 9-4M3 17l9 4 9-4" />
+        </svg>
+      </div>
+      <div class="hidden sm:flex items-center gap-1.5 leading-tight">
+        <span class="text-xs font-bold tracking-tight text-slate-100">ArchStudio <span class="text-indigo-400">3D Pro</span></span>
+        <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Phase 4</span>
+      </div>
+    </div>
+
+    <!-- Drafting Tools & Wall Type Selector -->
+    <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 overflow-x-auto">
+      <button data-tool="select" class="tool-btn active flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white border border-transparent transition" title="Select & Move (V)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"/></svg>
+        <span class="hidden xl:inline">Select</span>
+      </button>
+      <button data-tool="wall" class="tool-btn flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white border border-transparent transition" title="Draw Wall (W)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20L20 4M4 4h4v4H4zM16 16h4v4h-4z"/></svg>
+        <span class="hidden xl:inline">Wall</span>
+      </button>
+      <select id="wall-type-select" class="bg-slate-900 border border-slate-700 rounded-md px-1.5 py-1 text-[10px] text-slate-200 focus:outline-none focus:border-indigo-500" title="Active Wall Type">
+        <option value="exterior">Ext 230mm</option>
+        <option value="interior">Int 115mm</option>
+        <option value="low">Half 1.2m</option>
+      </select>
+      <button data-tool="door" class="tool-btn flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white border border-transparent transition" title="Place Door">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20V4h10v16M14 20a6 6 0 006-6h-6"/></svg>
+        <span class="hidden xl:inline">Door</span>
+      </button>
+      <button data-tool="window" class="tool-btn flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white border border-transparent transition" title="Place Window">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg>
+        <span class="hidden xl:inline">Window</span>
+      </button>
+      <button data-tool="column" class="tool-btn flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-sky-300 hover:text-white border border-transparent transition" title="Place Structural RCC Column (C)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/><path d="M6 6l12 12M18 6L6 18"/></svg>
+        <span class="hidden xl:inline">Column</span>
+      </button>
+      <button data-tool="stair" class="tool-btn flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-emerald-300 hover:text-white border border-transparent transition" title="Place Parametric Staircase (S)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4v-4h4v-4h4V8h4"/></svg>
+        <span class="hidden xl:inline">Stair</span>
+      </button>
+      <button id="btn-underlay-pop" class="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-amber-300 hover:bg-slate-800 border border-amber-500/30 bg-amber-500/10 transition" title="Floor Plan Image & DXF Underlay">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span class="hidden 2xl:inline">Underlay</span>
+      </button>
+    </div>
+
+    <!-- View Mode Switcher -->
+    <div class="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800 shrink-0">
+      <button id="btn-view-2d" class="view-btn px-2 py-1 text-[11px] font-medium rounded-md text-slate-400 hover:text-white transition">2D Plan</button>
+      <button id="btn-view-split" class="view-btn active px-2 py-1 text-[11px] font-medium rounded-md text-slate-400 hover:text-white transition">Split</button>
+      <button id="btn-view-3d" class="view-btn px-2 py-1 text-[11px] font-medium rounded-md text-slate-400 hover:text-white transition">3D Orbit</button>
+    </div>
+
+    <!-- Right Actions + Phase 3 & 4 Studio Triggers -->
+    <div class="flex items-center gap-1 shrink-0">
+      <button id="btn-walkthrough" class="p3-btn px-2 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 text-[11px] font-semibold border border-emerald-500/40 transition" title="First-Person Walkthrough (F)">🚶 Walk</button>
+      <button id="btn-sun-panel" class="p3-btn px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 text-[11px] font-semibold border border-amber-500/40 transition" title="North Compass & Sun-Path Studio">☀ Sun</button>
+      <button id="btn-render-panel" class="p3-btn px-2 py-1 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 text-violet-300 text-[11px] font-semibold border border-violet-500/40 transition" title="4K Render & Video Studio">🎬 Render</button>
+      <button id="btn-boq-open" class="px-2 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/45 text-cyan-300 text-[11px] font-semibold border border-cyan-500/40 transition" title="Live Quantity Takeoff & Cost Estimate (BOQ)">📊 BOQ</button>
+      <button id="btn-export-open" class="px-2 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 text-[11px] font-semibold border border-indigo-400/50 transition" title="Export Hub: 3D .GLB, 2D .SVG Blueprint, AutoCAD .DXF, JSON">📦 Export</button>
+      <div class="w-px h-4 bg-slate-700 mx-0.5 hidden sm:block"></div>
+      <button id="btn-lighting" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-medium border border-slate-700 transition hidden xl:inline-flex" title="Quick Day / Night">☀ Day</button>
+      <button id="btn-toggle-units" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-mono border border-slate-700 transition" title="Feet-inches / Metric">ft</button>
+      <button id="btn-undo" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] border border-slate-700 transition" title="Undo (Ctrl+Z)">↶</button>
+      <button id="btn-redo" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] border border-slate-700 transition" title="Redo (Ctrl+Y)">↷</button>
+      <button id="btn-sample" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] border border-slate-700 transition hidden 2xl:inline-flex" title="Load 2-Storey Duplex Sample">Duplex</button>
+      <button id="btn-clear" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-red-950/70 text-red-300 text-[11px] border border-slate-700 transition hidden 2xl:inline-flex" title="Clear Active Floor">Clear</button>
+      <button id="btn-json-open" class="hidden">JSON</button>
+    </div>
+  </header>
+
+  <!-- ==================== MULTI-STOREY FLOOR LEVEL BAR ==================== -->
+  <div class="bg-slate-900/95 border-b border-slate-800 px-3 py-1 flex items-center justify-between gap-2 shrink-0 z-20 relative">
+    <div class="flex items-center gap-1.5 overflow-x-auto">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1">Levels</span>
+      <div id="floor-tabs" class="flex items-center gap-1"></div>
+      <button id="btn-add-floor" class="px-2 py-0.5 rounded-md bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 text-[10px] font-semibold transition">+ Add Floor</button>
+      <button id="btn-floor-settings" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px] font-medium transition" title="Floor Settings">⚙ Level</button>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="btn-vastu-2d" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[10px] font-semibold transition" title="Toggle 2D Vastu / 8-Direction Orientation Overlay">🧭 Vastu 2D: OFF</button>
+      <button id="btn-ghost-below" class="px-2 py-0.5 rounded-md bg-cyan-600/25 text-cyan-200 border border-cyan-500/40 text-[10px] font-semibold transition" title="Show dashed architectural underlay of floor below in 2D">2D Ghost Below: ON</button>
+      <button id="btn-3d-scope" class="px-2 py-0.5 rounded-md bg-indigo-600/25 text-indigo-200 border border-indigo-500/40 text-[10px] font-semibold transition" title="Show all stacked floors or isolate active floor in 3D">3D: All Floors</button>
+    </div>
+
+    <!-- Floor Settings Popover -->
+    <div id="floor-settings-popover" class="hidden absolute top-9 left-3 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3 z-40 text-xs space-y-2.5">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+        <span class="font-bold text-sky-300">Active Floor Settings</span>
+        <button id="btn-close-fl-set" class="text-slate-400 hover:text-white text-base leading-none">&times;</button>
+      </div>
+      <div>
+        <label class="text-[10px] text-slate-400 block mb-0.5">Floor Name</label>
+        <input id="fl-set-name" type="text" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 text-[11px]" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[10px] text-slate-400 block">Height (m)</label>
+          <input id="fl-set-height" type="number" step="0.1" min="2.4" max="4.5" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 font-mono text-[11px]" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400 block">Slab (m)</label>
+          <input id="fl-set-slab" type="number" step="0.02" min="0.1" max="0.35" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 font-mono text-[11px]" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-1 border-t border-slate-800">
+        <button id="btn-fl-copy-below" class="px-2 py-1 rounded bg-sky-600/25 hover:bg-sky-600/40 text-sky-300 border border-sky-500/40 text-[10px] font-semibold">Copy Below Struct</button>
+        <button id="btn-fl-delete" class="px-2 py-1 rounded bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800/60 text-[10px] font-semibold">Delete Floor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR: 3D FURNITURE CATALOG -->
+    <aside id="catalog-sidebar" class="w-64 lg:w-72 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 z-20 relative">
+      <!-- Drag & Drop GLB Overlay -->
+      <div id="glb-drop-overlay" class="absolute inset-0 bg-indigo-950/90 border-2 border-dashed border-indigo-400 z-40 hidden flex-col items-center justify-center p-6 text-center backdrop-blur-sm">
+        <div class="text-sm font-semibold text-white">Drop .GLB / .GLTF Model</div>
+        <div class="text-xs text-indigo-200 mt-1">Auto-scaled & studio-lit for 2D & 3D</div>
+      </div>
+
+      <div class="p-2.5 border-b border-slate-800 space-y-2 shrink-0">
+        <div class="flex items-center justify-between gap-1">
+          <div>
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">3D Furniture Catalog</h2>
+            <p class="text-[9.5px] text-slate-500">22 PBR Models + Custom .GLB</p>
+          </div>
+          <label for="glb-file-input" class="cursor-pointer px-2 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-[10px] font-semibold transition">
+            + .GLB
+          </label>
+          <input id="glb-file-input" type="file" accept=".glb,.gltf" class="hidden" />
+        </div>
+        <input id="catalog-search" type="text" placeholder="Search 3D models..." class="w-full bg-slate-950 border border-slate-800 rounded-md px-2.5 py-1 text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+        <div id="catalog-categories" class="flex items-center gap-1 overflow-x-auto pb-0.5"></div>
+      </div>
+
+      <div id="catalog-grid" class="flex-1 overflow-y-auto p-2 grid grid-cols-2 gap-1.5 content-start"></div>
+    </aside>
+
+    <!-- CENTER VIEWPORTS: 2D PLAN + 3D STUDIO -->
+    <main class="flex-1 flex relative overflow-hidden bg-slate-950">
+
+      <!-- 2D DRAFTING VIEWPORT -->
+      <section id="pane-2d" class="relative flex-1 h-full bg-[#f8fafc] overflow-hidden border-r border-slate-800">
+        <canvas id="canvas-2d" class="w-full h-full"></canvas>
+
+        <!-- 2D Top-Left Badges -->
+        <div class="absolute top-2.5 left-2.5 pointer-events-none flex items-center gap-1.5 flex-wrap">
+          <span class="px-2 py-0.5 rounded bg-slate-900/90 text-white text-[10px] font-bold tracking-wider shadow">2D PLAN</span>
+          <span id="badge-2d-tool" class="px-2 py-0.5 rounded bg-indigo-600/95 text-white text-[10px] font-semibold shadow">Select Mode</span>
+          <span id="badge-calib" class="hidden px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-bold shadow animate-pulse">Calibrate: Click Point A</span>
+        </div>
+
+        <!-- 2D Zoom Controls -->
+        <div class="absolute bottom-2.5 right-2.5 flex items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-700/60 shadow">
+          <button id="btn-2d-zoom-in" class="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-700 text-slate-200 text-xs font-bold">+</button>
+          <button id="btn-2d-zoom-out" class="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-700 text-slate-200 text-xs font-bold">−</button>
+          <button id="btn-2d-reset" class="px-1.5 h-6 flex items-center justify-center rounded hover:bg-slate-700 text-slate-200 text-[10px] font-medium">Fit</button>
+        </div>
+
+        <!-- Underlay & DXF Trace Popover -->
+        <div id="underlay-popover" class="hidden absolute top-10 left-2.5 w-72 bg-slate-900/95 border border-slate-700 rounded-xl shadow-2xl p-3 z-30 text-xs space-y-2.5 backdrop-blur">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+            <span class="font-bold text-amber-300">Floor Plan Image & DXF Underlay</span>
+            <button id="btn-close-underlay" class="text-slate-400 hover:text-white text-base leading-none">&times;</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <label class="cursor-pointer py-1.5 px-2 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-200 border border-indigo-500/40 text-center text-[10px] font-semibold">
+              Upload Image
+              <input id="underlay-img-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+            </label>
+            <label class="cursor-pointer py-1.5 px-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-200 border border-emerald-500/40 text-center text-[10px] font-semibold">
+              Upload .DXF
+              <input id="dxf-file-input" type="file" accept=".dxf" class="hidden" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-start-calib" class="py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-semibold">
+              2-Pt Scale Calib
+            </button>
+            <button id="btn-dxf-to-walls" class="py-1.5 px-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[10px] font-semibold disabled:opacity-40" disabled>
+              DXF → Walls
+            </button>
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-[10px] text-slate-400"><span>Opacity</span><span id="underlay-op-val" class="font-mono text-slate-200">50%</span></div>
+            <input id="underlay-opacity" type="range" min="0" max="100" value="50" class="w-full accent-indigo-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+            <div><label class="text-slate-400 block">Offset X (m)</label><input id="underlay-ox" type="number" step="0.1" value="0" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200 font-mono" /></div>
+            <div><label class="text-slate-400 block">Offset Y (m)</label><input id="underlay-oy" type="number" step="0.1" value="0" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-slate-200 font-mono" /></div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] pt-1 border-t border-slate-800">
+            <label class="flex items-center gap-1 cursor-pointer text-slate-300"><input id="underlay-vis" type="checkbox" checked class="accent-indigo-500" /> Visible</label>
+            <label class="flex items-center gap-1 cursor-pointer text-slate-300"><input id="underlay-lock" type="checkbox" checked class="accent-indigo-500" /> Locked</label>
+            <button id="btn-clear-underlay" class="text-red-400 hover:text-red-300 font-medium">Remove</button>
+          </div>
+        </div>
+      </section>
+      <!-- 3D PBR STUDIO VIEWPORT -->
+      <section id="pane-3d" class="relative flex-1 h-full bg-[#e8eef5] overflow-hidden">
+        <div id="container-3d" class="w-full h-full"></div>
+
+        <!-- Subtle Studio Vignette Overlay -->
+        <div id="viewport-vignette" class="hidden absolute inset-0 pointer-events-none z-10" style="background: radial-gradient(circle at center, transparent 58%, rgba(10,15,28,0.42) 100%);"></div>
+
+        <!-- Orthographic Elevation Datum SVG Overlay -->
+        <svg id="elev-datum-overlay" class="hidden absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+        <!-- 3D Top-Left Badge -->
+        <div class="absolute top-2.5 left-2.5 pointer-events-none flex items-center gap-1.5 z-20">
+          <span id="badge-3d-mode" class="px-2 py-0.5 rounded bg-slate-900/90 text-white text-[10px] font-bold tracking-wider shadow">3D STUDIO</span>
+          <span id="badge-3d-snap" class="hidden px-2 py-0.5 rounded bg-cyan-500/95 text-slate-950 text-[10px] font-bold shadow">Snapped</span>
+          <span id="badge-3d-collide" class="hidden px-2 py-0.5 rounded bg-red-600/95 text-white text-[10px] font-bold shadow animate-pulse">Collision!</span>
+        </div>
+
+        <!-- Top-Center Camera Projection Strip (Perspective + True Orthographic Elevations) -->
+        <div class="absolute top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 bg-slate-900/92 p-1 rounded-lg border border-slate-700/80 shadow-xl z-20">
+          <button data-proj="persp" class="elev-btn active px-2 py-0.5 rounded text-[10px] font-semibold text-slate-200 hover:bg-slate-700">3D Persp</button>
+          <button data-proj="front" class="elev-btn px-2 py-0.5 rounded text-[10px] font-semibold text-slate-200 hover:bg-slate-700">Front (S)</button>
+          <button data-proj="rear"  class="elev-btn px-2 py-0.5 rounded text-[10px] font-semibold text-slate-200 hover:bg-slate-700">Rear (N)</button>
+          <button data-proj="left"  class="elev-btn px-2 py-0.5 rounded text-[10px] font-semibold text-slate-200 hover:bg-slate-700">Left (W)</button>
+          <button data-proj="right" class="elev-btn px-2 py-0.5 rounded text-[10px] font-semibold text-slate-200 hover:bg-slate-700">Right (E)</button>
+          <button data-proj="top"   class="elev-btn px-2 py-0.5 rounded text-[10px] font-semibold text-slate-200 hover:bg-slate-700">Top Ortho</button>
+          <div class="w-px h-3.5 bg-slate-700 mx-0.5"></div>
+          <button id="btn-elev-blueprint" class="px-2 py-0.5 rounded text-[10px] font-semibold text-sky-300 hover:bg-slate-700" title="Toggle Shaded / Blueprint Elevation Style">Shaded</button>
+        </div>
+
+        <!-- Top-Right Dollhouse Cutaway & Ceiling Controls -->
+        <div class="absolute top-12 right-2.5 flex flex-col items-end gap-1.5 z-20">
+          <div class="flex items-center gap-0.5 bg-slate-900/90 p-1 rounded-lg border border-slate-700/70 shadow">
+            <button data-cut="full" class="cut-btn px-1.5 py-0.5 rounded text-[9.5px] font-semibold text-slate-300 hover:bg-slate-700">Full</button>
+            <button data-cut="dollhouse" class="cut-btn active px-1.5 py-0.5 rounded text-[9.5px] font-semibold text-slate-300 hover:bg-slate-700" title="Auto-cutaway camera-facing walls">Dollhouse</button>
+            <button data-cut="low" class="cut-btn px-1.5 py-0.5 rounded text-[9.5px] font-semibold text-slate-300 hover:bg-slate-700">Low Cut</button>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-700/70 shadow">
+            <button id="btn-ceiling-mode" class="px-1.5 py-0.5 rounded text-[9.5px] font-semibold text-slate-200 hover:bg-slate-700" title="Cycle Ceiling Visibility">Ceil: Auto</button>
+            <button id="btn-false-ceiling" class="px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40" title="Toggle False Ceiling + Recessed LED Cove">Cove: ON</button>
+          </div>
+        </div>
+
+        <!-- 3D Floating TransformControls Gizmo Bar -->
+
+        <!-- PHASE 3: FLOATING SUN & ATMOSPHERE STUDIO PANEL -->
+        <div id="panel-sun" class="hidden absolute top-12 left-2.5 w-72 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-xl shadow-2xl p-3 z-30 text-xs space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+            <span class="font-bold text-amber-300 flex items-center gap-1.5">☀ Sun & North Studio</span>
+            <button id="btn-close-sun" class="text-slate-400 hover:text-white text-base leading-none">&times;</button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="north-dial" class="relative w-16 h-16 rounded-full bg-slate-950 border-2 border-slate-700 shrink-0 cursor-grab active:cursor-grabbing select-none flex items-center justify-center" title="Drag to rotate North">
+              <div id="north-needle" class="w-full h-full flex items-center justify-center transition-transform duration-75">
+                <svg class="w-14 h-14" viewBox="0 0 64 64">
+                  <polygon points="32,6 37,32 32,28 27,32" fill="#ef4444"/>
+                  <polygon points="32,58 37,32 32,36 27,32" fill="#64748b"/>
+                  <circle cx="32" cy="32" r="3" fill="#f8fafc"/>
+                  <text x="32" y="15" text-anchor="middle" fill="#fca5a5" font-size="8" font-weight="800">N</text>
+                </svg>
+              </div>
+            </div>
+            <div class="flex-1 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-slate-400">North Angle</span>
+                <div class="flex items-center gap-1">
+                  <input id="sun-north-deg" type="number" min="0" max="359" value="0" class="w-14 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-[10.5px] font-mono text-amber-300 text-right" />
+                  <span class="text-[10px] text-slate-500">°</span>
+                </div>
+              </div>
+              <div id="sun-readout-phase" class="text-[10.5px] font-bold text-sky-300">Midday • 13:30</div>
+              <div id="sun-readout-angles" class="text-[9.5px] font-mono text-slate-400">Alt 64° • Az 180°</div>
+              <div id="sun-readout-rise" class="text-[9px] font-mono text-slate-500">Rise 06:05 • Set 18:15</div>
+            </div>
+          </div>
+          <div class="space-y-1 pt-1 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] text-slate-400">Time of Day</span>
+              <div class="flex items-center gap-1.5">
+                <span id="sun-time-label" class="font-mono text-[11px] font-bold text-amber-300">13:30</span>
+                <button id="btn-sun-play" class="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 text-[9.5px] font-semibold">▶ Timelapse</button>
+              </div>
+            </div>
+            <input id="sun-time-slider" type="range" min="5" max="21" step="0.1" value="13.5" class="w-full accent-amber-400" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[9.5px] text-slate-400 block mb-0.5">Season</label>
+              <select id="sun-season" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[10.5px] text-slate-200">
+                <option value="summer">Summer Solstice</option>
+                <option value="equinox" selected>Equinox</option>
+                <option value="winter">Winter Solstice</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[9.5px] text-slate-400 block mb-0.5">City / Latitude</label>
+              <select id="sun-lat-preset" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[10.5px] text-slate-200">
+                <option value="17.4" selected>Hyderabad (17.4°N)</option>
+                <option value="25.2">Dubai (25.2°N)</option>
+                <option value="51.5">London (51.5°N)</option>
+                <option value="40.7">New York (40.7°N)</option>
+                <option value="-33.9">Sydney (33.9°S)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-1 border-t border-slate-800 gap-2">
+            <label class="flex items-center gap-1.5 text-[10px] text-slate-300 cursor-pointer">
+              <input id="chk-sun-arc" type="checkbox" checked class="accent-amber-400" /> 3D Sun Arc
+            </label>
+            <select id="sun-interior-lights" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-[10px] text-slate-200" title="Interior Lamps & Cove LEDs">
+              <option value="auto" selected>Lights: Auto</option>
+              <option value="on">Lights: Force ON</option>
+              <option value="off">Lights: Force OFF</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- PHASE 3: FLOATING RENDER & VIDEO STUDIO PANEL -->
+        <div id="panel-render" class="hidden absolute top-12 left-2.5 w-76 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-xl shadow-2xl p-3 z-30 text-xs space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+            <span class="font-bold text-violet-300">🎬 Render & Video Studio</span>
+            <button id="btn-close-render" class="text-slate-400 hover:text-white text-base leading-none">&times;</button>
+          </div>
+          <div>
+            <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">Studio Presets</span>
+            <div class="grid grid-cols-2 gap-1">
+              <button data-rpreset="daylight" class="preset-btn active px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold">☀ Daylight Studio</button>
+              <button data-rpreset="golden" class="preset-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold">🌅 Golden Hour</button>
+              <button data-rpreset="night" class="preset-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold">🌙 Cozy Night</button>
+              <button data-rpreset="clay" class="preset-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold">🏛 Crisp Clay Model</button>
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-1 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] text-slate-400">Exposure</span>
+              <span id="render-exp-val" class="font-mono text-[10px] text-slate-200">1.08</span>
+            </div>
+            <input id="render-exposure" type="range" min="0.5" max="1.8" step="0.04" value="1.08" class="w-full accent-violet-400" />
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-1.5 text-[10px] text-slate-300 cursor-pointer">
+                <input id="chk-contact-ao" type="checkbox" checked class="accent-violet-400" /> Contact AO
+              </label>
+              <input id="render-ao-int" type="range" min="0.1" max="1" step="0.05" value="0.55" class="w-24 accent-violet-400" title="Contact AO Strength" />
+              <label class="flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer">
+                <input id="chk-vignette" type="checkbox" class="accent-violet-400" /> Vignette
+              </label>
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-1.5 border-t border-slate-800">
+            <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold block">4K Snapshot Render (.PNG)</span>
+            <div class="flex items-center gap-1.5">
+              <select id="snap-res" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[10.5px] text-slate-200">
+                <option value="viewport">Current Viewport</option>
+                <option value="1920x1080" selected>Full HD (1920×1080)</option>
+                <option value="2560x1440">QHD (2560×1440)</option>
+                <option value="3840x2160">4K UHD (3840×2160)</option>
+              </select>
+              <button id="btn-snap-4k" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[10.5px] font-bold shadow">📸 Render</button>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+              <label class="flex items-center gap-1 cursor-pointer"><input id="chk-snap-clean" type="checkbox" checked class="accent-violet-400" /> Hide Helpers</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input id="chk-snap-stamp" type="checkbox" checked class="accent-violet-400" /> Title Stamp</label>
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-1.5 border-t border-slate-800">
+            <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold block">Video Recorder (.WEBM)</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <select id="vid-mode" class="col-span-2 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[10.5px] text-slate-200">
+                <option value="orbit">360° Turntable Orbit</option>
+                <option value="flythrough">Auto Interior Flythrough</option>
+                <option value="manual">Manual Live Record</option>
+              </select>
+              <select id="vid-dur" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[10.5px] text-slate-200">
+                <option value="8">8 sec</option>
+                <option value="12" selected>12 sec</option>
+                <option value="16">16 sec</option>
+              </select>
+            </div>
+            <label class="flex items-center gap-1.5 text-[10px] text-amber-300 cursor-pointer">
+              <input id="chk-vid-sun" type="checkbox" class="accent-amber-400" /> Sync Sun Timelapse (6 AM → 9 PM)
+            </label>
+            <button id="btn-vid-record" class="w-full py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold shadow transition">● Start Recording (.webm)</button>
+          </div>
+        </div>
+
+        <!-- PHASE 3: FLOATING REC INDICATOR -->
+        <div id="rec-indicator" class="hidden absolute top-12 left-1/2 -translate-x-1/2 flex items-center gap-2.5 bg-slate-950/92 border border-rose-500/60 px-3 py-1.5 rounded-full shadow-2xl z-40">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 rec-dot"></span>
+          <span id="rec-timer" class="font-mono text-xs font-bold text-white">REC 00:00</span>
+          <div class="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="rec-progress" class="h-full bg-rose-500 transition-all duration-100" style="width:0%"></div>
+          </div>
+          <button id="btn-rec-stop" class="px-2 py-0.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold">Stop</button>
+        </div>
+
+        <!-- PHASE 3: FIRST-PERSON WALKTHROUGH HUD -->
+        <div id="fp-hud" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center justify-center gap-2 bg-slate-950/90 backdrop-blur-md border border-emerald-500/40 px-3 py-2 rounded-xl shadow-2xl z-30 max-w-[95%]">
+          <div class="flex items-center gap-1.5 pr-2 border-r border-slate-700">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="fp-room-label" class="text-[11px] font-bold text-emerald-300 whitespace-nowrap">L0: Ground • Living & Dining</span>
+          </div>
+          <select id="fp-teleport" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-[10.5px] text-slate-200" title="Teleport to Room">
+            <option value="">Teleport to...</option>
+          </select>
+          <div class="flex items-center gap-1 text-[10px] text-slate-300">
+            <span>Eye:</span>
+            <input id="fp-eye-slider" type="range" min="1.2" max="2.0" step="0.05" value="1.65" class="w-16 accent-emerald-400" />
+            <span id="fp-eye-val" class="font-mono text-emerald-300">1.65m</span>
+          </div>
+          <label class="flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer">
+            <input id="fp-bob-chk" type="checkbox" checked class="accent-emerald-400" /> Bob
+          </label>
+          <span class="text-[9.5px] text-slate-400 hidden lg:inline">WASD Move • Drag or Click to Look</span>
+          <button id="btn-fp-exit" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10.5px] font-bold">Exit (Esc)</button>
+        </div>
+
+        <div id="gizmo-bar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-slate-900/95 px-2.5 py-1.5 rounded-xl border border-slate-700 shadow-2xl backdrop-blur z-20 flex-wrap justify-center">
+          <button id="btn-gz-move" class="gz-btn active px-2 py-1 rounded-md border border-transparent text-[10px] font-semibold text-slate-200 hover:bg-slate-800">Move (G)</button>
+          <button id="btn-gz-rot" class="gz-btn px-2 py-1 rounded-md border border-transparent text-[10px] font-semibold text-slate-200 hover:bg-slate-800">Rotate (R)</button>
+          <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+          <button id="btn-gz-free-y" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold border border-slate-700" title="Allow free vertical Y dragging">Free Y: OFF</button>
+          <button id="btn-gz-wallsnap" class="px-2 py-1 rounded-md bg-cyan-600/30 hover:bg-cyan-600/45 text-cyan-200 text-[10px] font-semibold border border-cyan-500/50" title="Auto-align and snap back to nearby walls">Wall-Snap: ON</button>
+          <button id="btn-gz-autostack" class="px-2 py-1 rounded-md bg-emerald-600/30 hover:bg-emerald-600/45 text-emerald-200 text-[10px] font-semibold border border-emerald-500/50" title="Auto-stack small items onto tables, desks & consoles">Auto-Stack: ON</button>
+          <button id="btn-gz-detach" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-red-900/60 text-slate-300 text-[10px] font-semibold" title="Detach Gizmo (Esc)">Esc</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT SIDEBAR: CONTEXTUAL INSPECTOR -->
+    <aside class="w-64 bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 z-20 overflow-y-auto">
+      <div class="p-2.5 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Inspector</span>
+        <span id="inspector-kind-badge" class="text-[9.5px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-semibold">None</span>
+      </div>
+
+      <div id="props-empty" class="p-3 text-[11px] text-slate-500 leading-relaxed space-y-2.5">
+        <p>Click any <strong class="text-slate-300">Room, Wall, Door, Window, or 3D Furniture</strong> in 2D or 3D to inspect and customize.</p>
+        <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[10px] space-y-1.5">
+          <div class="text-slate-300 font-semibold">Shortcuts</div>
+          <div><kbd class="px-1 bg-slate-800 rounded">W</kbd> Draw Wall • <kbd class="px-1 bg-slate-800 rounded">V</kbd> Select</div>
+          <div><kbd class="px-1 bg-slate-800 rounded">G</kbd>/<kbd class="px-1 bg-slate-800 rounded">R</kbd> 3D Gizmo Move/Rotate</div>
+          <div><kbd class="px-1 bg-slate-800 rounded">Del</kbd> Delete • <kbd class="px-1 bg-slate-800 rounded">Space</kbd> Pan 2D</div>
+          <div><kbd class="px-1 bg-slate-800 rounded">Ctrl+Z</kbd>/<kbd class="px-1 bg-slate-800 rounded">Y</kbd> Undo / Redo</div>
+        </div>
+      </div>
+
+      <div id="props-content" class="hidden p-2.5 space-y-3 text-xs">
+        <div class="space-y-1.5">
+          <div id="prop-title" class="font-semibold text-slate-100 text-xs truncate">Selected Item</div>
+          <div id="prop-furniture-actions" class="grid grid-cols-4 gap-1">
+            <button id="btn-dup-selected" class="py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px]">Dup</button>
+            <button id="btn-rot90-selected" class="py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px]">90°</button>
+            <button id="btn-reset-size" class="py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px]">Reset</button>
+            <button id="btn-delete-selected" class="py-1 rounded bg-red-950/60 hover:bg-red-900/70 border border-red-800/60 text-red-300 text-[10px]">Del</button>
+          </div>
+          <div id="prop-simple-delete" class="hidden">
+            <button id="btn-delete-simple" class="w-full py-1 rounded bg-red-950/60 hover:bg-red-900/70 border border-red-800/60 text-red-300 text-[11px] font-medium">Delete Selected</button>
+          </div>
+        </div>
+
+        <!-- ROOM INSPECTOR -->
+        <div id="prop-room-group" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-0.5">Room Name</label>
+            <input id="prop-room-name" type="text" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[10px] bg-slate-950 p-2 rounded-lg border border-slate-800">
+            <div><span class="text-slate-500 block">Floor Area</span><span id="prop-room-area" class="font-mono text-emerald-400 font-semibold">0 m²</span></div>
+            <div><span class="text-slate-500 block">Perimeter</span><span id="prop-room-perim" class="font-mono text-indigo-300 font-semibold">0 m</span></div>
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-1.5">Floor PBR Material</label>
+            <div id="room-floor-swatches" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- WALL INSPECTOR -->
+        <div id="prop-wall-group" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-0.5">Wall Type</label>
+            <select id="prop-wall-type" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 text-[11px]">
+              <option value="exterior">Exterior Structural (230mm / 9")</option>
+              <option value="interior">Interior Partition (115mm / 4.5")</option>
+              <option value="low">Low / Half Partition (115mm, 1.2m)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="flex justify-between text-[10px] text-slate-400"><span>Thickness</span><span id="prop-wall-thick-val" class="font-mono text-slate-200">230mm</span></div>
+              <input id="prop-wall-thick" type="range" min="0.06" max="0.50" step="0.005" class="w-full accent-indigo-500" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] text-slate-400"><span>Height</span><span id="prop-wall-height-val" class="font-mono text-slate-200">3.00m</span></div>
+              <input id="prop-wall-height" type="range" min="0.4" max="4.5" step="0.05" class="w-full accent-indigo-500" />
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-1 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-semibold text-blue-400">Side A Finish (Blue)</span>
+              <button id="btn-apply-both-sides" class="text-[9.5px] text-indigo-300 hover:text-indigo-200 underline">Apply A to Both</button>
+            </div>
+            <select id="prop-wall-finish-a" class="w-full bg-slate-950 border border-blue-500/40 rounded px-2 py-1 text-slate-100 text-[11px]"></select>
+          </div>
+          <div class="space-y-1">
+            <span class="text-[10px] font-semibold text-amber-400 block">Side B Finish (Amber)</span>
+            <select id="prop-wall-finish-b" class="w-full bg-slate-950 border border-amber-500/40 rounded px-2 py-1 text-slate-100 text-[11px]"></select>
+          </div>
+        </div>
+
+        <!-- SHARED DIMENSIONS (FURNITURE & OPENINGS) -->
+        <div id="prop-dims-group" class="space-y-2 pt-2 border-t border-slate-800">
+          <div class="grid grid-cols-2 gap-1.5">
+            <div><label class="text-[10px] text-slate-400 block">Width (m)</label><input id="prop-width" type="number" step="0.05" min="0.1" max="12" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 font-mono text-[11px]" /></div>
+            <div id="prop-depth-wrap"><label class="text-[10px] text-slate-400 block">Depth (m)</label><input id="prop-depth" type="number" step="0.05" min="0.1" max="12" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 font-mono text-[11px]" /></div>
+            <div id="prop-height-wrap"><label class="text-[10px] text-slate-400 block">Height (m)</label><input id="prop-height" type="number" step="0.05" min="0.02" max="5" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 font-mono text-[11px]" /></div>
+            <div id="prop-elev-wrap"><label class="text-[10px] text-slate-400 block">Elev Y (m)</label><input id="prop-elev" type="number" step="0.05" min="0" max="4" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 font-mono text-[11px]" /></div>
+          </div>
+          <div id="prop-rotate-group" class="space-y-1">
+            <div class="flex justify-between text-[10px] text-slate-400"><span>Rotation</span><span id="prop-rot-val" class="text-slate-200 font-mono">0°</span></div>
+            <input id="prop-rot-slider" type="range" min="0" max="360" step="15" value="0" class="w-full accent-indigo-500" />
+          </div>
+        </div>
+
+        <!-- FURNITURE PBR FINISH SWATCHES -->
+        <div id="prop-finish-group" class="space-y-1.5 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-semibold uppercase text-slate-400">Material Finish</span>
+            <input id="prop-color" type="color" class="w-5 h-4 bg-slate-950 border border-slate-700 rounded cursor-pointer p-0" />
+          </div>
+          <div id="finish-swatches" class="grid grid-cols-3 gap-1"></div>
+        </div>
+
+        <!-- DOOR FLIP -->
+        <div id="prop-flip-group" class="hidden pt-2 border-t border-slate-800">
+          <button id="btn-flip-opening" class="w-full py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-medium">Flip Door Swing</button>
+        </div>
+
+        <!-- STRUCTURAL COLUMN INSPECTOR -->
+        <div id="prop-column-group" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-0.5">Column Shape</label>
+            <select id="prop-col-shape" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 text-[11px]">
+              <option value="square">Square RCC (300×300mm)</option>
+              <option value="rect">Rectangular RCC (450×250mm)</option>
+              <option value="circle">Circular RCC (Ø350mm)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div><label class="text-[10px] text-slate-400 block">Width (m)</label><input id="prop-col-w" type="number" step="0.05" min="0.15" max="1.2" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 font-mono text-[11px]" /></div>
+            <div><label class="text-[10px] text-slate-400 block">Depth (m)</label><input id="prop-col-d" type="number" step="0.05" min="0.15" max="1.2" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 font-mono text-[11px]" /></div>
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-0.5">Column Finish</label>
+            <select id="prop-col-finish" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 text-[11px]">
+              <option value="concrete">Exposed RCC Concrete</option>
+              <option value="white">White Plaster</option>
+              <option value="charcoal">Charcoal Stone</option>
+              <option value="fluted-teak">Fluted Teak Cladding</option>
+            </select>
+          </div>
+          <button id="btn-col-align-all" class="w-full py-1.5 rounded-lg bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 border border-sky-500/40 text-[10.5px] font-semibold transition">Align / Copy to All Floors</button>
+        </div>
+
+        <!-- PARAMETRIC STAIRCASE INSPECTOR -->
+        <div id="prop-stair-group" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-0.5">Staircase Type</label>
+            <select id="prop-stair-type" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 text-[11px]">
+              <option value="straight">Straight Flight</option>
+              <option value="l-shaped">L-Shaped (90° Landing)</option>
+              <option value="u-shaped">U-Shaped (180° Switchback)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div><label class="text-[10px] text-slate-400 block">Flight W (m)</label><input id="prop-stair-w" type="number" step="0.05" min="0.85" max="1.6" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 font-mono text-[11px]" /></div>
+            <div><label class="text-[10px] text-slate-400 block">Tread (m)</label><input id="prop-stair-tread" type="number" step="0.01" min="0.24" max="0.30" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 font-mono text-[11px]" /></div>
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400 block mb-0.5">Style / Finish</label>
+            <select id="prop-stair-style" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 text-[11px]">
+              <option value="oak-glass">Oak Treads + Glass Rail</option>
+              <option value="concrete-steel">RCC Concrete + Matte Black Steel</option>
+              <option value="marble-brass">Carrara Marble + Brushed Brass</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-stair-flip" class="py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px]">Flip Turn (L/R)</button>
+            <button id="btn-stair-rot90" class="py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px]">Rotate 90°</button>
+          </div>
+          <div id="stair-code-readout" class="p-2 rounded-lg bg-slate-950 border border-emerald-500/30 text-[10px] font-mono text-emerald-300">
+            17 Risers × 176mm | Going 260mm
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <!-- ==================== STATUS BAR ==================== -->
+  <footer class="h-6 bg-slate-900 border-t border-slate-800 px-3 flex items-center justify-between text-[10px] text-slate-400 shrink-0 z-30">
+    <div class="flex items-center gap-3">
+      <span id="status-coords" class="font-mono text-slate-300">X: 0.00m Y: 0.00m</span>
+      <span id="status-snap" class="text-indigo-400">Snap: Grid</span>
+    </div>
+    <div class="flex items-center gap-3 font-medium">
+      <span id="status-rooms" class="text-emerald-400">Rooms: 0</span>
+      <span id="status-walls">Walls: 0</span>
+      <span id="status-items">Items: 0</span>
+      <span id="status-area" class="text-emerald-400 font-mono">Total: 0.0 m²</span>
+    </div>
+  </footer>
+
+  <!-- ==================== 3D TURNTABLE MODAL ==================== -->
+  <div id="turntable-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 id="tt-title" class="text-sm font-bold text-white">Furniture Model</h3>
+          <p id="tt-dims" class="text-[11px] text-slate-400"></p>
+        </div>
+        <button id="btn-close-tt" class="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white text-lg">&times;</button>
+      </div>
+      <div class="relative h-80 bg-slate-950"><div id="tt-canvas-container" class="w-full h-full"></div></div>
+      <div class="p-3.5 border-t border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5" id="tt-swatches"></div>
+        <button id="btn-tt-place" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Place in Room</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JSON EXPORT/IMPORT MODAL ==================== -->
+
+  <!-- ==================== PHASE 4: LIVE QUANTITY TAKEOFF (BOQ) STUDIO MODAL ==================== -->
+  <div id="modal-boq" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-950/60">
+        <div><h2 class="text-sm font-bold text-slate-100">📊 Live Quantity Takeoff & Cost Estimate (BOQ)</h2>
+        <p class="text-[10.5px] text-slate-400">Real-time engineering takeoff synced with your multi-storey 3D model • Click any rate to edit</p></div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex bg-slate-800 rounded-lg p-0.5 border border-slate-700 text-[11px]">
+            <button id="boq-scope-all" class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-semibold">All Floors</button>
+            <button id="boq-scope-active" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white font-medium">Active Floor</button>
+          </div>
+          <select id="boq-currency" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-amber-300">
+            <option value="INR" selected>INR (₹)</option><option value="USD">USD ($)</option><option value="AED">AED (د.إ)</option><option value="GBP">GBP (£)</option><option value="EUR">EUR (€)</option>
+          </select>
+          <button id="btn-boq-close" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-lg">&times;</button>
+        </div>
+      </div>
+      <div class="px-5 py-2 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center gap-3 text-[10.5px] text-slate-300">
+        <label class="flex items-center gap-1">Tile Waste % <input id="boq-w-floor" type="number" min="0" max="40" value="10" class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-cyan-300" /></label>
+        <label class="flex items-center gap-1">Paint Waste % <input id="boq-w-paint" type="number" min="0" max="40" value="5" class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-cyan-300" /></label>
+        <label class="flex items-center gap-1">Skirting % <input id="boq-w-skirt" type="number" min="0" max="40" value="5" class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-cyan-300" /></label>
+        <label class="flex items-center gap-1">Coats <input id="boq-coats" type="number" min="1" max="5" value="2" class="w-10 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-amber-300" /></label>
+        <label class="flex items-center gap-1">Coverage (m²/L) <input id="boq-cov" type="number" min="4" max="20" value="10" class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-amber-300" /></label>
+        <label class="flex items-center gap-1">Box (m²) <input id="boq-box" type="number" min="0.5" max="5" step="0.04" value="1.44" class="w-14 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-amber-300" /></label>
+        <label class="flex items-center gap-1">Contingency/Tax % <input id="boq-tax" type="number" min="0" max="40" value="5" class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right font-mono text-emerald-300" /></label>
+      </div>
+      <div class="px-5 pt-2.5 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto bg-slate-950/30 shrink-0">
+        <button data-boqtab="summary" class="boq-tab active px-3 py-1.5 rounded-t-lg text-xs font-semibold border border-b-0 border-slate-700 text-slate-300">1. Summary & Cost</button>
+        <button data-boqtab="flooring" class="boq-tab px-3 py-1.5 rounded-t-lg text-xs font-semibold border border-b-0 border-slate-800 text-slate-400">2. Flooring & Skirting</button>
+        <button data-boqtab="walls" class="boq-tab px-3 py-1.5 rounded-t-lg text-xs font-semibold border border-b-0 border-slate-800 text-slate-400">3. Walls, Plaster & Paint</button>
+        <button data-boqtab="structure" class="boq-tab px-3 py-1.5 rounded-t-lg text-xs font-semibold border border-b-0 border-slate-800 text-slate-400">4. Structure & Openings</button>
+        <button data-boqtab="furniture" class="boq-tab px-3 py-1.5 rounded-t-lg text-xs font-semibold border border-b-0 border-slate-800 text-slate-400">5. Furniture BOM</button>
+      </div>
+      <div id="boq-content" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs"></div>
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2">
+        <div id="boq-footer-total" class="text-xs font-bold text-emerald-300">Grand Total: ₹0</div>
+        <div class="flex items-center gap-2">
+          <button id="btn-boq-csv" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">⬇ Export Excel CSV</button>
+          <button id="btn-boq-print" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow">🖨 Print / Save PDF BOQ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PHASE 4: EXPORT HUB MODAL ==================== -->
+  <div id="modal-export" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <div><h2 class="text-sm font-bold text-slate-100">📦 Architectural Export Hub</h2>
+        <p class="text-[10.5px] text-slate-400">Export textured 3D models, dimensioned vector blueprints, layered AutoCAD DXF, and project files</p></div>
+        <button id="btn-export-close" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-lg">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <h3 class="font-bold text-indigo-300 text-sm">1. 3D Model (.GLB / .GLTF)</h3>
+          <p class="text-[11px] text-slate-400">Full-height geometry and PBR materials via Three.js GLTFExporter (Blender / SketchUp).</p>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="exp-glb-scope" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px]"><option value="all" selected>All Floors</option><option value="active">Active Floor Only</option></select>
+            <select id="exp-glb-format" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px]"><option value="glb" selected>Binary (.glb)</option><option value="gltf">JSON (.gltf)</option></select>
+          </div>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input id="exp-glb-furn" type="checkbox" checked class="accent-indigo-400" /> Include Furniture</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input id="exp-glb-ceil" type="checkbox" checked class="accent-indigo-400" /> Ceilings & Slabs</label>
+          <button id="btn-do-glb" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow">⬇ Export 3D Model</button>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <h3 class="font-bold text-cyan-300 text-sm">2. 2D Dimensioned Blueprint (.SVG)</h3>
+          <p class="text-[11px] text-slate-400">True-to-scale vector floor plan with dimension chains, door/window tags, title block.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="exp-svg-theme" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px]"><option value="cad" selected>Technical White CAD</option><option value="blueprint">Classic Cyan Blueprint</option></select>
+            <select id="exp-svg-scope" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px]"><option value="active" selected>Active Floor</option><option value="all">All Floors Side-by-Side</option></select>
+          </div>
+          <label class="flex items-center gap-1 cursor-pointer"><input id="exp-svg-dims" type="checkbox" checked class="accent-cyan-400" /> Dim Chains</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input id="exp-svg-furn" type="checkbox" checked class="accent-cyan-400" /> Furniture</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input id="exp-svg-tags" type="checkbox" checked class="accent-cyan-400" /> Tags & Schedule</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-do-svg" class="py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold shadow">⬇ Download .SVG</button>
+            <button id="btn-do-svg-pdf" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-500/40 font-bold">🖨 Print PDF Sheet</button>
+          </div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <h3 class="font-bold text-amber-300 text-sm">3. AutoCAD CAD Export (.DXF)</h3>
+          <p class="text-[11px] text-slate-400">ASCII DXF R12, layered <span class="font-mono">A-WALL-EXT/INT, A-DOOR, A-WIND, A-COLS, A-STRS, A-FURN, A-TEXT</span>.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="exp-dxf-units" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px]"><option value="mm" selected>Millimeters (mm)</option><option value="m">Meters (m)</option></select>
+            <label class="flex items-center gap-1.5 cursor-pointer px-2"><input id="exp-dxf-furn" type="checkbox" checked class="accent-amber-400" /> Include Furniture</label>
+          </div>
+          <button id="btn-do-dxf" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold shadow">⬇ Download AutoCAD .DXF</button>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <h3 class="font-bold text-emerald-300 text-sm">4. Project File (.JSON)</h3>
+          <p class="text-[11px] text-slate-400">Save/restore all floors, finishes, sun orientation, custom BOQ rates.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-exp-json-save" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">⬇ Save .JSON</button>
+            <label class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-emerald-500/40 font-bold text-center cursor-pointer">⬆ Load .JSON <input id="inp-exp-json-load" type="file" accept=".json" class="hidden" /></label>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800">
+            <button id="btn-exp-reset-duplex" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">↺ Reset Demo Duplex</button>
+            <button id="btn-exp-clear-floor" class="py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-500/30 font-semibold">🗑 Clear Active Floor</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="json-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Export / Import Project JSON</h3>
+        <button id="btn-close-json" class="text-slate-400 hover:text-white text-lg">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <textarea id="json-textarea" rows="12" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 font-mono text-[10.5px] text-slate-300 focus:outline-none focus:border-indigo-500"></textarea>
+        <div class="flex justify-end gap-2">
+          <button id="btn-copy-json" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Copy JSON</button>
+          <button id="btn-import-json" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs text-white font-semibold">Load JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2-POINT SCALE CALIBRATION MODAL ==================== -->
+  <div id="calib-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-xs p-4 space-y-3 shadow-2xl">
+      <h3 class="text-sm font-bold text-white">2-Point Scale Calibration</h3>
+      <p class="text-[11px] text-slate-400">Enter the real-world distance between Point A and Point B:</p>
+      <div class="flex items-center gap-2">
+        <input id="calib-dist-input" type="number" step="0.05" value="4.0" min="0.1" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white font-mono" />
+        <span id="calib-unit-label" class="text-xs font-mono text-slate-300">m</span>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-calib-cancel" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300">Cancel</button>
+        <button id="btn-calib-apply" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-xs text-white font-semibold">Apply 1:1 Scale</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="fixed bottom-9 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg shadow-2xl border border-slate-700 opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    Notification
+  </div>
+
+  <!-- ==================== APPLICATION MODULE ==================== -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
