@@ -1001,6 +1001,142 @@ import * as THREE from 'three';
       if (typeof syncAll === 'function') syncAll();
     }
 
+
+    // =========================================================
+    // 6B. MEDCHAL G+2 DUPLEX PRESET (CONCEPT ONLY)
+    // Footprint 30'-2" x 48'-6" (9.19 x 14.78 m). Road-down / north-down:
+    // bottom edge = north/road, top = south, left = east, right = west.
+    // GF parking+guard+core, 1F rental 1BHK+2BHK, 2F duplex upper 2BHK.
+    // Concept preset only — not client-final, not sanctioned, not for construction.
+    // =========================================================
+    function loadMedchalPreset() {
+      pushUndo();
+      const X0 = -4.595, X1 = 4.595, Y0 = -7.39, Y1 = 7.39; // S(top)..N/road(bottom)
+      const mkWall = (x1, y1, x2, y2, type = 'interior', finishA = 'warm_white', finishB = 'alabaster') => ({
+        id: uid('w'), x1, y1, x2, y2, type,
+        thickness: WALL_TYPES[type].thickness, height: WALL_TYPES[type].heightOverride, finishA, finishB
+      });
+      const F = (type, x, y, rot = 0, w = null, d = null, finish = null) => {
+        const c = CATALOG.find(k => k.id === type) || {};
+        return { id: uid('f'), type, x, y, z: 0, rot, w: w ?? c.w ?? 1, d: d ?? c.d ?? 1, h: c.h ?? 0.8, finish: finish || c.defaultFinish || 'boucle' };
+      };
+      const columns = () => [[-4.4,-7.2],[-1.5,-7.2],[1.4,-7.2],[4.4,-7.2],[-4.4,-3.6],[-1.5,-3.6],[1.4,-3.6],[4.4,-3.6],[-4.4,0],[4.4,0],[-4.4,3.6],[1.4,3.6],[-4.4,7.2],[1.4,7.2],[4.4,7.2]]
+        .map(([x,y]) => ({ id: uid('col'), x, y, shape: 'square', w: 0.23, d: 0.45 }));
+      function base() { // outer shell + west core (stair + 4'x4' lift)
+        const W = {};
+        const add = (k,x1,y1,x2,y2,t='interior',a,b) => { W[k] = mkWall(x1,y1,x2,y2,t,a,b); return W[k]; };
+        add('northRoad', X1,Y1, X0,Y1, 'exterior','warm_white','concrete');
+        add('east',      X0,Y1, X0,Y0, 'exterior','warm_white','concrete');
+        add('south',     X0,Y0, X1,Y0, 'exterior','warm_white','concrete');
+        add('west',      X1,Y0, X1,Y1, 'exterior','warm_white','concrete');
+        add('coreW', 2.45,-0.6, 2.45,4.6); add('coreS', 2.45,-0.6, X1,-0.6); add('coreN', 2.45,4.6, X1,4.6);
+        add('liftW', 3.37,3.38, 3.37,4.6); add('liftS', 3.37,3.38, X1,3.38);
+        return { W, add, walls: Object.values(W), openings: [] };
+      }
+      const door = (b, wall, offset, width = 0.9) => b.openings.push({ id: uid('op'), wallId: wall.id, kind: 'door', offset, width, height: 2.1, sill: 0, swing: 1 });
+      const win  = (b, wall, offset, width = 1.5) => b.openings.push({ id: uid('op'), wallId: wall.id, kind: 'window', offset, width, height: 1.35, sill: 0.9 });
+      function coreOpenings(b) { door(b, b.W.coreW, 0.42, 0.95); door(b, b.W.liftS, 0.5, 0.8); }
+      function finishFloor(name, b, furniture, stairs, names, ceilingType = 'cove') {
+        const fl = { id: uid('flr'), name, height: 3.15, slabThickness: 0.16, ceilingType,
+          walls: Object.values(b.W), openings: b.openings, columns: columns(), stairs, furniture, rooms: [] };
+        detectRoomsForFloor(fl);
+        for (const [x, y, label, mat] of names) {
+          const rm = fl.rooms.find(r => pointInPoly({ x, y }, r.pts));
+          if (rm) { rm.name = label; if (mat) rm.floorMat = mat; }
+        }
+        return fl;
+      }
+      const coreStair = () => [{ id: uid('st'), x: 3.52, y: 1.35, shape: 'U', width: 0.95, length: 3.6, rot: 0, steps: 18 }];
+
+      // ---- GF: parking + guard (NE) + borewell (NE) + west core ----
+      const g = base();
+      g.add('guardE', -1.95,4.95, -1.95,Y1); g.add('guardS', X0,4.95, -1.95,4.95);
+      g.add('guardWcE', -3.55,4.95, -3.55,6.05); g.add('guardWcS', X0,6.05, -3.55,6.05);
+      g.add('boreE', -0.85,6.15, -0.85,Y1); g.add('boreS', -1.95,6.15, -0.85,6.15);
+      coreOpenings(g);
+      door(g, g.W.northRoad, 0.52, 3.4);            // main gate to road (bottom/north)
+      door(g, g.W.guardS, 0.72, 0.85); win(g, g.W.northRoad, 0.87, 1.2); win(g, g.W.east, 0.12, 1.2);
+      win(g, g.W.west, 0.5, 1.5); win(g, g.W.south, 0.5, 1.8);
+      const gf = finishFloor('L0: GF Parking (Medchal)', g, [
+        F('bed_king', -2.95, 6.55, 0, 1.0, 1.9), F('desk_exec', -4.05, 6.85, 0, 1.1, 0.55),
+        F('office_chair', -4.05, 6.25), F('plant_monstera', -1.75, 6.8), F('plant_monstera', 1.9, 6.8),
+        F('bookshelf', 4.25, -3.2, -Math.PI/2), F('rug_geo', 0, 5.9, 0, 3.4, 1.6)
+      ], coreStair(), [
+        [0,0,'Parking','microcement'], [-2.9,5.55,'Guard Room','porcelain'], [-4.1,5.5,'Guard WC','slate'],
+        [-1.4,6.77,'Borewell (NE)','slate'], [3.98,3.99,"Lift 4'x4'",'porcelain'], [2.9,1.2,'Stair Core (West)','porcelain']
+      ], 'none');
+
+      // South-row builder shared by 1F 2BHK + 2F duplex: kitchen SE, bed, master SW + attached toilet
+      function southRow(b) {
+        b.add('kitE', -2.15,Y0, -2.15,-3.9); b.add('kitS', X0,-4.9, -2.15,-4.9);
+        b.add('masW', 1.15,Y0, 1.15,-3.9);   b.add('southRow', -2.15,-3.9, X1,-3.9);
+        b.add('attW', 3.35,Y0, 3.35,-5.9);   b.add('attS', 3.35,-5.9, X1,-5.9);
+        b.add('utilW', 2.45,-3.9, 2.45,-0.6); b.add('utilS', 2.45,-2.2, X1,-2.2);
+        door(b, b.W.masW, 0.82); door(b, b.W.southRow, 0.22); door(b, b.W.kitS, 0.55, 0.85);
+        door(b, b.W.attS, 0.5, 0.75); door(b, b.W.utilW, 0.25, 0.8); door(b, b.W.utilS, 0.4, 0.8);
+        win(b, b.W.south, 0.16, 1.5); win(b, b.W.south, 0.5, 1.6); win(b, b.W.south, 0.82, 1.6);
+        win(b, b.W.east, 0.88, 1.4); win(b, b.W.west, 0.88, 1.4);
+      }
+      const southFurniture = () => [
+        F('kitchen_island', -3.4,-6.6, 0, 1.9, 0.8), F('fridge', -4.25,-5.45),
+        F('bed_king', -0.5,-5.9, 0, 1.7, 2.1), F('wardrobe', -0.5,-4.25, Math.PI, 1.8, 0.55),
+        F('bed_king', 2.25,-6.15, 0, 1.9, 2.15), F('nightstand', 1.35,-7.0), F('wardrobe', 2.3,-4.25, Math.PI, 1.9, 0.55),
+        F('bathtub', 3.97,-6.85, 0, 1.1, 0.7), F('vanity', 3.6,-2.75, 0, 1.0, 0.45)
+      ];
+
+      // ---- 1F: rental 2BHK (south) + 1BHK (north), separate toilets, west core ----
+      const f1 = base(); southRow(f1); coreOpenings(f1);
+      f1.add('unitSplit', X0,1.0, 2.45,1.0); f1.add('lobbyW', 0.9,1.0, 0.9,2.2); f1.add('lobbyN', 0.2,2.2, 2.45,2.2);
+      f1.add('bed1W', 0.2,2.2, 0.2,Y1); f1.add('bed1S', 0.2,4.6, 2.45,4.6);
+      f1.add('poojaE', -3.35,6.15, -3.35,Y1); f1.add('poojaS', X0,6.15, -3.35,6.15);
+      f1.add('kit1E', -2.2,1.0, -2.2,3.2); f1.add('kit1N', X0,3.2, -2.2,3.2);
+      f1.add('toi1E', 1.55,2.2, 1.55,3.7); f1.add('toi1N', 0.2,3.7, 1.55,3.7);
+      door(f1, f1.W.unitSplit, 0.88, 0.95); door(f1, f1.W.lobbyN, 0.72, 0.95);   // unit entries from lobby
+      door(f1, f1.W.bed1W, 0.72); door(f1, f1.W.poojaS, 0.5, 0.75); door(f1, f1.W.kit1N, 0.6, 0.85); door(f1, f1.W.toi1E, 0.5, 0.75);
+      win(f1, f1.W.northRoad, 0.18, 1.8); win(f1, f1.W.northRoad, 0.62, 1.8); win(f1, f1.W.east, 0.3, 1.6); win(f1, f1.W.west, 0.22, 1.4);
+      const first = finishFloor('L1: 1F Rental 1+2 BHK (Medchal)', f1, [
+        ...southFurniture(),
+        F('sofa_3', -2.6,-1.6, Math.PI), F('coffee_table', -2.6,-2.5), F('tv_console', -2.6,-3.6), F('dining_6', 0.6,-1.7, Math.PI/2),
+        F('kitchen_island', -3.4,1.75, 0, 1.8, 0.75), F('fridge', -4.25,2.8),
+        F('sofa_3', -1.6,5.15, 0), F('coffee_table', -1.6,4.25), F('dining_round', -3.6,4.1),
+        F('bed_king', 2.5,6.15, 0, 1.9, 2.1), F('wardrobe', 4.25,5.6, -Math.PI/2, 1.7, 0.55), F('plant_monstera', -3.95,6.8)
+      ], coreStair(), [
+        [-3.4,-6.15,'2BHK Kitchen (SE)','marble'], [-0.5,-5.65,'2BHK Bedroom','oak'], [2.25,-5.0,'2BHK Master (SW)','walnut'],
+        [3.97,-6.65,'2BHK Attached Toilet','slate'], [-1.0,-1.4,'2BHK Living/Dining','oak'],
+        [3.5,-3.05,'2BHK Common Toilet','slate'], [3.5,-1.4,'Utility','porcelain'],
+        [1.67,1.6,'Lobby','porcelain'], [-3.4,2.1,'1BHK Kitchen (E)','marble'], [-1.6,4.6,'1BHK Living/Dining','oak'],
+        [-3.95,6.77,'Pooja (NE)','terracotta'], [2.4,6.0,'1BHK Bedroom (NW)','oak'], [0.87,2.95,'1BHK Toilet','slate'], [1.6,4.15,'1BHK Passage','porcelain'],
+        [3.98,3.99,"Lift 4'x4'",'porcelain'], [2.9,1.2,'Stair Core (West)','porcelain']
+      ]);
+
+      // ---- 2F: duplex upper 2BHK + pooja (NE) + internal stair + balcony (road/north) ----
+      const f2 = base(); southRow(f2); coreOpenings(f2);
+      f2.add('pooja2E', -3.35,5.3, -3.35,Y1); f2.add('pooja2S', X0,5.3, -3.35,5.3);
+      f2.add('balcony', -3.35,6.55, 2.45,6.55, 'low'); f2.add('familyW', 2.45,4.6, 2.45,Y1);
+      door(f2, f2.W.pooja2S, 0.5, 0.8); door(f2, f2.W.balcony, 0.5, 1.2); door(f2, f2.W.familyW, 0.35, 0.95);
+      win(f2, f2.W.northRoad, 0.3, 2.0); win(f2, f2.W.northRoad, 0.72, 1.6); win(f2, f2.W.east, 0.35, 1.6); win(f2, f2.W.west, 0.3, 1.5);
+      const second = finishFloor('L2: 2F Duplex Upper (Medchal)', f2, [
+        ...southFurniture(),
+        F('sofa_l', -2.4,0.4, Math.PI), F('coffee_table', -2.4,-0.7), F('tv_console', -2.4,-3.6),
+        F('dining_6', -3.3,3.4, Math.PI/2), F('armchair', 3.9,5.9, 0.6), F('bookshelf', 4.4,4.95, -Math.PI/2),
+        F('plant_monstera', -3.95,6.8), F('plant_monstera', 1.9,6.95), F('rug_geo', -0.4,6.95, 0, 2.6, 0.7)
+      ], [...coreStair(), { id: uid('st'), x: 1.45, y: 3.3, shape: 'L', width: 1.0, length: 3.0, rot: Math.PI, steps: 18 }], [
+        [-3.4,-6.15,'Kitchen (SE)','marble'], [-0.5,-5.65,'Bedroom 2','oak'], [2.25,-5.0,'Master Bedroom (SW)','walnut'],
+        [3.97,-6.65,'Attached Toilet','slate'], [-1.2,1.2,'Duplex Living/Dining','oak'],
+        [3.5,-3.05,'Common Toilet','slate'], [3.5,-1.4,'Utility','porcelain'],
+        [-3.95,6.35,'Pooja (NE)','terracotta'], [-0.4,6.97,'Balcony (Road/North)','terracotta'], [3.5,6.0,'Family Lounge','oak'],
+        [3.98,3.99,"Lift 4'x4'",'porcelain'], [2.9,1.2,'Stair Core (West)','porcelain']
+      ]);
+
+      state.floors = [gf, first, second];
+      state.activeFloorIdx = 1; // open on the 1F rental plan
+      state.selection = null;
+      state.units = 'ft';
+      state.sun.northAngle = 180; // north down / road down
+      const ub = document.getElementById('btn-units'); if (ub) ub.textContent = 'ft / ft²';
+      if (typeof syncAll === 'function') syncAll(); // autosaves via syncAll
+    }
+
     // =========================================================
     // 7. STUDIO-LIT 3D CATALOG THUMBNAILS & TURNTABLE MODAL
     // =========================================================
@@ -4039,6 +4175,7 @@ import * as THREE from 'three';
     document.getElementById('sel-wall-type').onchange = e => { state.wallType = e.target.value; };
     document.getElementById('btn-undo').onclick = performUndo;
     document.getElementById('btn-sample').onclick = () => { loadDuplexSample(); fitPlan2D(); toast('Loaded 2-Storey Modern Duplex'); };
+    document.getElementById('btn-medchal-preset').onclick = () => { loadMedchalPreset(); fitPlan2D(); toast('Medchal G+2 Duplex preset loaded — concept only, not client-final/sanctioned'); };
     document.getElementById('btn-clear').onclick = () => {
       pushUndo();
       const fl = getActiveFloor();
