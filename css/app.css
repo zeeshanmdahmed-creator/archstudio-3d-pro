@@ -1,0 +1,22 @@
+
+    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #020617; color: #f1f5f9; user-select: none; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #020617; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    .tool-btn.active { background: #4f46e5; color: #fff; border-color: #6366f1; box-shadow: 0 0 0 1px rgba(99,102,241,0.45); }
+    .view-btn.active { background: #1e293b; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+    .cat-pill.active { background: #4f46e5; color: #fff; border-color: #6366f1; }
+    .gz-btn.active { background: #4f46e5; color: #fff; border-color: #6366f1; }
+    .swatch-btn.active { outline: 2px solid #f59e0b; outline-offset: 2px; }
+    .boq-tab.active { background: #4f46e5; color: #fff; border-color: #818cf8; }
+    canvas { display: block; outline: none; }
+    .elev-btn.active { background: #4f46e5; color: #fff; }
+    .cut-btn.active { background: #0284c7; color: #fff; }
+    .floor-tab.active { background: #4f46e5; color: #fff; border-color: #818cf8; box-shadow: 0 0 0 1px rgba(129,140,248,0.4); }
+    .p3-btn.active { background: #4f46e5; color: #fff; border-color: #818cf8; }
+    .preset-btn.active { background: #4f46e5; color: #fff; border-color: #818cf8; }
+    @keyframes recPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .rec-dot { animation: recPulse 1s infinite; }
+  
