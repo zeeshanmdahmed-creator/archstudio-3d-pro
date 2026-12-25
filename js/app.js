@@ -4469,7 +4469,8 @@ import * as THREE from 'three';
         render2D();
         return;
       }
-      if (state.walk.active) return;
+      if (state.walk.active) { if (MOVE_CODES.includes(e.code)) e.preventDefault(); return; }
+      if (state.viewMode !== '2d' && MOVE_CODES.includes(e.code)) { e.preventDefault(); return; }
 
       const k = e.key.toLowerCase();
       if (k === 'v') setActiveTool('select');
@@ -4493,6 +4494,7 @@ import * as THREE from 'three';
       if (e.code === 'Space') spaceHeld = false;
     });
 
+    window.addEventListener('blur', () => { Object.keys(state.walk.keys).forEach(k => state.walk.keys[k] = false); });
     window.addEventListener('resize', resizeAll);
     orbit.addEventListener('change', () => {
       if (!state.walk.active) {
@@ -4500,6 +4502,31 @@ import * as THREE from 'three';
         if (state.cameraMode !== 'persp') updateDatumLines();
       }
     });
+
+
+    // WASD / Arrow-key camera movement in orbit 3D view (walkthrough has its own)
+    const MOVE_CODES = ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','PageUp','PageDown'];
+    function stepOrbitKeys(dt) {
+      if (state.walk.active || state.viewMode === '2d') return;
+      const keys = state.walk.keys;
+      if (!MOVE_CODES.some(c => keys[c])) return;
+      const fwd = new THREE.Vector3(); activeCam.getWorldDirection(fwd); fwd.y = 0;
+      if (fwd.lengthSq() < 1e-6) fwd.set(0,0,-1); fwd.normalize();
+      const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+      const move = new THREE.Vector3();
+      if (keys['KeyW'] || keys['ArrowUp']) move.add(fwd);
+      if (keys['KeyS'] || keys['ArrowDown']) move.sub(fwd);
+      if (keys['KeyD'] || keys['ArrowRight']) move.add(right);
+      if (keys['KeyA'] || keys['ArrowLeft']) move.sub(right);
+      if (keys['KeyE'] || keys['PageUp']) move.y += 1;
+      if (keys['KeyQ'] || keys['PageDown']) move.y -= 1;
+      if (!move.lengthSq()) return;
+      const dist = activeCam.position.distanceTo(orbit.target);
+      const speed = Math.max(1.8, Math.min(6, dist * 0.35)) * ((keys['ShiftLeft'] || keys['ShiftRight']) ? 3 : 1) * dt;
+      move.normalize().multiplyScalar(speed);
+      perspCam.position.add(move); orthoCam.position.add(move); orbit.target.add(move);
+    }
+    window.__archCam = () => ({ pos: perspCam.position.toArray(), target: orbit.target.toArray(), walk: state.walk.active, view: state.viewMode });
 
     // Main Render Loop
     let lastFrame = performance.now();
@@ -4516,7 +4543,7 @@ import * as THREE from 'three';
       }
 
       if (state.walk.active) stepWalkthrough(dt);
-      else orbit.update();
+      else { stepOrbitKeys(dt); orbit.update(); }
 
       stepVideoRecording(now);
       renderer.render(scene, activeCam);
